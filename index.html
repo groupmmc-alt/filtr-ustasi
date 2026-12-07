@@ -130,7 +130,39 @@ input.bad{border:2px solid var(--warn)}
 .rcb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rcb .btn{width:100%}
 #rImg{width:100%;max-width:340px;margin:0 auto;border:1px solid var(--line);border-radius:12px;background:#fff;display:block}
 .ck{display:flex;gap:8px;align-items:center;color:var(--ink)}.ck input{width:22px;height:22px}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+header{background:linear-gradient(135deg,#0b5c6b 0%,#0e7383 55%,#12919c 100%);position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgb(255 255 255/.07);pointer-events:none}
+header::before{content:"";position:absolute;left:-60px;bottom:-120px;width:240px;height:240px;border-radius:50%;background:rgb(255 255 255/.05);pointer-events:none}
+.top{position:relative;z-index:1}
+.tabs{box-shadow:0 6px 24px rgb(11 92 107/.16)}
+.item,.big,.tw{box-shadow:0 1px 3px rgb(0 0 0/.05)}
+.item{transition:box-shadow .15s}.item:hover{box-shadow:0 6px 18px rgb(0 0 0/.08)}
+.chip{transition:background .15s}
+.todayc{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;margin-top:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 12%,var(--card)) 0%,var(--card) 70%)}
+.todayc .tv{font-size:clamp(26px,6vw,34px);font-weight:700;color:var(--ok);line-height:1.15}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tile{background:var(--bg);border-radius:12px;padding:10px 12px}
+.tile small{display:block;color:var(--mute);font-size:12.5px}
+.tile b{font-size:clamp(15px,4vw,20px);white-space:nowrap}
+.tile.in b{color:var(--ok)}.tile.out b{color:var(--warn)}
+.kind{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;margin-right:4px}
+.kind.svc{background:color-mix(in srgb,var(--sea2) 14%,transparent);color:var(--sea2)}
+.kind.sale,.kind.ksale{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--warn)}
+.kind.cred{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.kind.borc{background:color-mix(in srgb,var(--mute) 18%,transparent);color:var(--mute)}
+.inc td.r b.neg{color:var(--warn)}.inc td.r b.pos{color:var(--ok)}
+.tw tfoot td{font-weight:700;border-bottom:0;background:color-mix(in srgb,var(--sea2) 7%,transparent)}
+.h2r{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 8px}.h2r h2{margin:0}
+.rk{display:grid}
+.rk>div{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;padding:9px 0;border-top:1px solid var(--line)}
+.rk>div:first-child{border-top:0}
+.rk .no{color:var(--mute);font-weight:600;text-align:center}
+.rk i{display:block;height:6px;border-radius:3px;background:var(--sea2);margin-top:5px;opacity:.75}
+.bars i{transition:opacity .15s}.bars i:hover{opacity:.7}
+.mon b{text-transform:none}
+.inc .mk{display:none;margin-top:4px}.inc.day .dt{display:none}
+@media(max-width:600px){.inc .wh,.inc .yr{display:none}.inc .mk{display:block}.inc td,.inc th{padding:9px 7px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.item,.chip,.bars i{transition:none}}
 </style>
 </head>
 <body>
@@ -371,6 +403,7 @@ $('q').hidden=view!=='cust';
 let h='';
 if(view==='today'){
 const TD=custs.reduce((s,c)=>s+c._.debt,0),TL=custs.reduce((s,c)=>s+c._.late,0),TN=custs.filter(c=>c._.debt>0).length;
+{const r=rangeSum(t,addDays(t,1));h+=`<section class="big todayc" data-today="1" role="button" tabindex="0" aria-label="Bu günün hesabatı"><div><div class="meta">Bu gün gələn pul</div><div class="tv">${esc(money(r.inc))}</div><div class="meta"><span>${esc(r.jobs)} iş</span><span>xalis qazanc ${esc(money(r.net))}</span></div></div><span class="btn ghost sm">Kimdən gəldi →</span></section>`}
 if(TD>0)h+=`<section class="big" style="margin-top:14px"><div class="rows" style="margin-top:0"><div class="out"><span>Gecikən borclar</span><b>${esc(money(TL))}</b></div><div><span>Ümumi qalıq borc <span class="meta">(${esc(TN)} müştəri)</span></span><b>${esc(money(TD))}</b></div></div></section>`;
 h+=`<h2>Ödəniş günü <span>(kredit və borclar)</span></h2><div class="list">${pays.map(c=>card(c,'pay')).join('')||empty('Yaxın günlərdə ödəniş yoxdur.')}</div>`;
 h+=`<h2>Servis vaxtı çatanlar <span>(14 gün içində)</span></h2><div class="list">${svcs.map(c=>card(c,'svc')).join('')||empty('Yaxın 14 gündə servis vaxtı çatan yoxdur.')}</div>`;
@@ -418,11 +451,29 @@ for(const p of c.plan||[])if(p.ok&&inR(p.on||p.d))r.cred+=+p.a||0;
 }
 for(const e of exps)if(inR(e.date))r.exp+=+e.amt||0;
 r.inc=r.sale+r.svc+r.cred;r.net=r.inc-r.cost-r.exp-r.usta;return r}
+/* hər ödənişin kimdən gəldiyi — hesabat siyahısı */
+const KL={svc:'Servis',sale:'Satış',cred:'Kredit ödənişi',borc:'Borc',ksale:'Kreditlə satış'};
+function rangeItems(from,to){const inR=d=>!!d&&d>=from&&d<to,L=[];
+for(const c of custs){
+for(const j of c.jobs||[]){const w=(j.type||'')+(j.model?' · '+j.model:'')+((j.parts||[]).length?' · '+j.parts.join(', '):''),jc=(+j.cost||0)+(+j.ustaPay||0);
+const paid=!isCred(j)&&j.pay!=='borc'||(j.pay==='borc'&&j.paid),d=j.pay==='borc'?(j.paidOn||j.date):j.date;
+if(paid&&inR(d))L.push({date:d,cid:c.id,cn:c.name||'',k:isSale(j)?'sale':'svc',what:w,amt:+j.price||0,cost:inR(j.date)?jc:0});
+else if(inR(j.date))L.push({date:j.date,cid:c.id,cn:c.name||'',k:isCred(j)?'ksale':'borc',what:w,amt:0,owed:isCred(j)?0:(+j.price||0),cost:jc});}
+for(const p of c.plan||[])if(p.ok&&inR(p.on||p.d))L.push({date:p.on||p.d,cid:c.id,cn:c.name||'',k:'cred',what:'',amt:+p.a||0,cost:0});}
+return L.sort((a,b)=>b.date.localeCompare(a.date)||a.cn.localeCompare(b.cn,'az'))}
+function repCsv(){const P=period(),L=rangeItems(P.from,P.to),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const rows=[['Tarix','Müştəri','Növ','Nə edildi','Gələn','Gözlənilən','Maya','Qazanc'],...L.map(x=>[fmtD(x.date),x.cn,KL[x.k],x.what,x.amt,x.owed||'',x.cost,x.amt-x.cost])];
+const s='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'),a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download='hesabat-'+P.from+'.csv';document.body.append(a);a.click();a.remove();toast('Fayl yükləndi — Excel-də açın')}
+
 const monStart=m=>m+'-01';
 const monNext=m=>{const[y,mm]=m.split('-').map(Number);const x=new Date(y,mm,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 const weekStart=d=>{const x=new Date(d+'T12:00:00');const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return isoD(x)};
-let repMode='month',repW=weekStart(today());
+let repMode='month',repW=weekStart(today()),repD=today(),repF='all';
+const WD=['Bazar ertəsi','Çərşənbə axşamı','Çərşənbə','Cümə axşamı','Cümə','Şənbə','Bazar'];
 function period(){
+if(repMode==='day'){const from=repD,to=addDays(repD,1);return{from,to,label:fmtD(from)+' · '+WD[(new Date(repD+'T12:00:00').getDay()+6)%7],
+list:[...Array(12)].map((_,i)=>{const f=addDays(repD,i-11);return{from:f,to:addDays(f,1),lab:f.slice(8,10),cur:i===11}})}}
 if(repMode==='week'){const from=repW,to=addDays(repW,7);return{from,to,label:fmtD(from)+' – '+fmtD(addDays(repW,6)),
 list:[...Array(12)].map((_,i)=>{const f=addDays(repW,(i-11)*7);return{from:f,to:addDays(f,7),lab:f.slice(8,10)+'.'+f.slice(5,7),cur:i===11}})}}
 const[y,mm]=repM.split('-').map(Number);
@@ -430,16 +481,23 @@ const ms=[...Array(12)].map((_,i)=>{const d=new Date(y,mm-12+i,1);return d.getFu
 return{from:monStart(repM),to:monStart(monNext(repM)),label:MON[mm-1]+' '+y,list:ms.map((m,i)=>({from:monStart(m),to:monStart(monNext(m)),lab:MON[+m.slice(5)-1].slice(0,3),cur:i===11}))};
 }
 function report(){
-const P=period(),r=rangeSum(P.from,P.to);
+const P=period(),r=rangeSum(P.from,P.to),IT=rangeItems(P.from,P.to);
 const nets=P.list.map(p=>rangeSum(p.from,p.to).net),max=Math.max(1,...nets.map(Math.abs));
 const ex=exps.filter(e=>e.date&&e.date>=P.from&&e.date<P.to).sort((a,b)=>b.date.localeCompare(a.date));
 const ux=[];for(const c of custs)for(const j of c.jobs||[])if(+j.ustaPay&&j.date>=P.from&&j.date<P.to)ux.push({date:j.date,amt:+j.ustaPay,usta:j.usta||'Usta',cn:c.name,cid:c.id});
 ux.sort((a,b)=>b.date.localeCompare(a.date));
-const W=repMode==='week';
-return`<div class="fl" style="margin-top:14px"><button type="button" class="chip" data-rm="week" aria-pressed="${W}">Həftəlik</button><button type="button" class="chip" data-rm="month" aria-pressed="${!W}">Aylıq</button>
-<button type="button" class="btn ghost sm" data-rnow="1">${W?'Bu həftə':'Bu ay'}</button></div>
-<div class="mon"><button class="btn ghost sm" type="button" data-mon="-1" aria-label="${W?'Əvvəlki həftə':'Əvvəlki ay'}">‹</button><b>${esc(P.label)}</b><button class="btn ghost sm" type="button" data-mon="1" aria-label="${W?'Növbəti həftə':'Növbəti ay'}">›</button></div>
-<section class="big"><div class="meta">${W?'Həftənin':'Ayın'} xalis qazancı</div><div class="net ${r.net<0?'neg':'pos'}">${esc(money(r.net))}</div>
+const W=repMode==='week',D=repMode==='day',NM=D?'Günün':W?'Həftənin':'Ayın',PL=D?'Bu gün':W?'Bu həftə':'Bu ay',UN=D?'gün':W?'həftə':'ay';
+const FK={all:'Hamısı',svc:'Servis',sale:'Satış',cred:'Kredit ödənişi',borc:'Borc / kreditlə satış'};
+const inF=(x,k)=>k==='all'||x.k===k||(k==='borc'&&x.k==='ksale');
+const fl=IT.filter(x=>inF(x,repF)),sA=fl.reduce((s,x)=>s+x.amt,0),sC=fl.reduce((s,x)=>s+x.cost,0),paidN=IT.filter(x=>x.amt).length;
+const tm=new Map();for(const x of IT)if(x.amt){const t=tm.get(x.cid)||{cn:x.cn,cid:x.cid,a:0,n:0};t.a+=x.amt;t.n++;tm.set(x.cid,t)}
+const top=[...tm.values()].sort((a,b)=>b.a-a.a).slice(0,5),tmax=top[0]?.a||1;
+const pm=v=>`<b class="${v<0?'neg':'pos'}">${v<0?'−':''}${esc(money(Math.abs(v)))}</b>`;
+return`<div class="fl" style="margin-top:14px"><button type="button" class="chip" data-rm="day" aria-pressed="${D}">Günlük</button><button type="button" class="chip" data-rm="week" aria-pressed="${W}">Həftəlik</button><button type="button" class="chip" data-rm="month" aria-pressed="${!W&&!D}">Aylıq</button>
+<button type="button" class="btn ghost sm" data-rnow="1">${PL}</button></div>
+<div class="mon"><button class="btn ghost sm" type="button" data-mon="-1" aria-label="Əvvəlki ${UN}">‹</button><b>${esc(P.label)}</b><button class="btn ghost sm" type="button" data-mon="1" aria-label="Növbəti ${UN}">›</button></div>
+<section class="big"><div class="meta">${NM} xalis qazancı</div><div class="net ${r.net<0?'neg':'pos'}">${esc(money(r.net))}</div>
+<div class="tiles"><div class="tile in"><small>Gələn pul</small><b>${esc(money(r.inc))}</b></div><div class="tile out"><small>Maya + xərc</small><b>${esc(money(r.cost+r.usta+r.exp))}</b></div><div class="tile"><small>İş / satış</small><b>${esc(r.jobs)} / ${esc(r.sales)}</b></div></div>
 <div class="rows">
 <div class="in"><span>Satışdan gələn (nağd)</span><b>+${esc(money(r.sale))}</b></div>
 <div class="in"><span>Servisdən gələn</span><b>+${esc(money(r.svc))}</b></div>
@@ -448,13 +506,17 @@ return`<div class="fl" style="margin-top:14px"><button type="button" class="chip
 <div class="out"><span>Materialların mayası</span><b>−${esc(money(r.cost))}</b></div>
 <div class="out"><span>Ustalara ödənən</span><b>−${esc(money(r.usta))}</b></div>
 <div class="out"><span>Digər xərclər</span><b>−${esc(money(r.exp))}</b></div>
-<div><span>Görülən iş / satış sayı</span><b>${esc(r.jobs)} / ${esc(r.sales)}</b></div>
 </div>
-<div class="bars" aria-label="Son 12 ${W?'həftənin':'ayın'} xalis qazancı">${nets.map((v,i)=>`<i class="${v<0?'neg':''} ${P.list[i].cur?'cur':''}" style="height:${(Math.abs(v)/max*100).toFixed(1)}%" title="${esc(P.list[i].lab+': '+money(v))}"></i>`).join('')}</div>
+<div class="bars" aria-label="Son 12 ${D?'günün':W?'həftənin':'ayın'} xalis qazancı">${nets.map((v,i)=>`<i class="${v<0?'neg':''} ${P.list[i].cur?'cur':''}" style="height:${(Math.abs(v)/max*100).toFixed(1)}%" title="${esc(P.list[i].lab+': '+money(v))}"></i>`).join('')}</div>
 <div class="blab">${P.list.map(p=>`<span>${esc(p.lab)}</span>`).join('')}</div></section>
+<div class="h2r"><h2>Pul kimdən gəldi <span>${esc(paidN)} ödəniş · ${esc(money(r.inc))}</span></h2>${IT.length?`<button class="btn ghost sm" type="button" id="csv">⬇ Excel-ə yüklə</button>`:''}</div>
+${IT.length?`<div class="fl">${Object.keys(FK).filter(k=>k==='all'||IT.some(x=>inF(x,k))).map(k=>`<button type="button" class="chip" data-rf="${k}" aria-pressed="${repF===k}">${esc(FK[k])}<small>${esc(IT.filter(x=>inF(x,k)).length)}</small></button>`).join('')}</div>`:''}
+${fl.length?`<div class="tw"><table class="inc${D?' day':''}"><thead><tr><th class="dt">Tarix</th><th>Müştəri</th><th class="wh">Nə edildi</th><th style="text-align:right">Gələn</th><th style="text-align:right">Maya</th><th style="text-align:right">Qazanc</th></tr></thead><tbody>${fl.map(x=>`<tr data-open="${esc(x.cid)}"><td class="n dt">${esc(fmtD(x.date).slice(0,5))}<span class="yr">${esc(fmtD(x.date).slice(5))}</span></td><td><b>${esc(x.cn)}</b><div class="mk"><span class="kind ${x.k}">${esc(KL[x.k])}</span></div></td><td class="wh"><span class="kind ${x.k}">${esc(KL[x.k])}</span>${x.what?`<span class="meta" style="display:inline">${esc(x.what)}</span>`:''}</td><td class="r">${x.amt?'+'+esc(money(x.amt)):x.owed?`<span class="meta" style="display:block;font-size:12.5px;line-height:1.3">${esc(money(x.owed))}<br>gözlənilir</span>`:'—'}</td><td class="r">${x.cost?'−'+esc(money(x.cost)):'—'}</td><td class="r">${pm(x.amt-x.cost)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="dt"></td><td>Cəmi (${esc(fl.length)})</td><td class="wh"></td><td class="r">+${esc(money(sA))}</td><td class="r">−${esc(money(sC))}</td><td class="r">${pm(sA-sC)}</td></tr></tfoot></table></div>
+${fl.some(x=>x.k==='borc'||x.k==='ksale')?`<p class="meta" style="margin:6px 2px 0">Borc və kreditlə satışda pul ödəniləndə hesaba düşür (kredit ödənişi kimi görünür).</p>`:''}`:empty(D?'Bu gün hələ pul gəlməyib.':W?'Bu həftə hələ pul gəlməyib.':'Bu ay hələ pul gəlməyib.')}
+${!D&&top.length>1?`<h2>Ən çox pul gətirənlər</h2><section class="big rk">${top.map((t,i)=>`<div data-open="${esc(t.cid)}"><span class="no">${i+1}</span><div><b>${esc(t.cn)}</b> <span class="meta" style="display:inline">· ${esc(t.n)} ödəniş</span><i style="width:${(t.a/tmax*100).toFixed(1)}%"></i></div><b>${esc(money(t.a))}</b></div>`).join('')}</section>`:''}
 <h2>Xərclər <span>${esc(money(r.exp+r.usta))}</span></h2>
 ${canWrite?`<button class="btn" type="button" id="addExp" style="margin-bottom:10px">+ Xərc yaz</button>`:''}
-<div class="list">${ux.map(u=>`<article class="item"><div><h3 data-open="${esc(u.cid)}">${esc(u.usta)} — iş</h3><div class="meta"><span>${esc(fmtD(u.date))}</span><span>Müştəri: ${esc(u.cn)}</span></div></div><div class="right"><span class="amt">−${esc(money(u.amt))}</span></div></article>`).join('')}${ex.map(e=>`<article class="item"><div><h3 data-exp="${esc(e.id)}">${esc(e.cat)}</h3><div class="meta"><span>${esc(fmtD(e.date))}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div></div><div class="right"><span class="amt">−${esc(money(e.amt))}</span></div></article>`).join('')}${ex.length||ux.length?'':empty(W?'Bu həftə xərc yazılmayıb.':'Bu ay xərc yazılmayıb (benzin, material alışı, reklam…).')}</div>`}
+<div class="list">${ux.map(u=>`<article class="item"><div><h3 data-open="${esc(u.cid)}">${esc(u.usta)} — iş</h3><div class="meta"><span>${esc(fmtD(u.date))}</span><span>Müştəri: ${esc(u.cn)}</span></div></div><div class="right"><span class="amt">−${esc(money(u.amt))}</span></div></article>`).join('')}${ex.map(e=>`<article class="item"><div><h3 data-exp="${esc(e.id)}">${esc(e.cat)}</h3><div class="meta"><span>${esc(fmtD(e.date))}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div></div><div class="right"><span class="amt">−${esc(money(e.amt))}</span></div></article>`).join('')}${ex.length||ux.length?'':empty(D?'Bu gün xərc yazılmayıb.':W?'Bu həftə xərc yazılmayıb.':'Bu ay xərc yazılmayıb (benzin, material alışı, reklam…).')}</div>`}
 
 /* ---------- maya siyahısı ---------- */
 let mDraft=null,mDirty=false;
@@ -587,7 +649,7 @@ c.jobs=c.jobs||[];
 if(jEdit){const i=c.jobs.findIndex(x=>(jEdit.id&&x.id===jEdit.id)||(!jEdit.id&&x.date===jEdit.date&&x.type===jEdit.type));if(i>=0)c.jobs[i]=j;else c.jobs.push(j)}else c.jobs.push(j);
 delete c.snooze;
 $('jSave').disabled=true;
-try{await saveCust(c);$('dJob').close();toast('Yadda saxlanıldı');if($('dCust').open)openCust(c.id)}catch{}finally{$('jSave').disabled=false}});
+try{await saveCust(c);$('dJob').close();toast('Yadda saxlanıldı ✓ '+(j.price!=null?money(j.price):'')+' · maya '+money(j.cost));if($('dCust').open)openCust(c.id)}catch{}finally{$('jSave').disabled=false}});
 $('jDel').addEventListener('click',async()=>{if($('jDel').textContent==='Sil'){$('jDel').textContent='Əminsiniz? Sil';return}
 const c=jCust;c.jobs=c.jobs.filter(x=>!((jEdit.id&&x.id===jEdit.id)||(!jEdit.id&&x.date===jEdit.date&&x.type===jEdit.type)));
 try{await saveCust(c);$('dJob').close();toast('Silindi');openCust(c.id)}catch{}});
@@ -618,7 +680,10 @@ $('iDel').onclick=async()=>{if($('iDel').textContent!=='Əminsiniz? Sil'){$('iDe
 }
 
 /* ---------- clicks ---------- */
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-open],[data-job],[data-snooze],[data-paid],[data-pl],[data-stop],[data-editc],[data-back],[data-ej],[data-jpaid],[data-plmv],[data-pedit],[data-rcj],[data-rcp],[data-close],[data-mon],[data-exp],[data-cf],[data-rm],[data-rnow],#tbl,#more,#addExp');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-open],[data-job],[data-snooze],[data-paid],[data-pl],[data-stop],[data-editc],[data-back],[data-ej],[data-jpaid],[data-plmv],[data-pedit],[data-rcj],[data-rcp],[data-close],[data-mon],[data-exp],[data-cf],[data-rm],[data-rnow],#tbl,#more,#addExp,#csv,[data-rf],[data-today]');if(!b)return;
+if(b.id==='csv'){repCsv();return}
+if(b.dataset.rf){repF=b.dataset.rf;render();return}
+if(b.dataset.today){repMode='day';repD=today();repF='all';setView('money');return}
 const d=b.dataset;
 if(d.cf){cf=d.cf;showN=40;render();return}
 if(b.id==='tbl'){tbl=!tbl;render();return}
@@ -626,9 +691,9 @@ if(d.close!==undefined){b.closest('dialog').close();return}
 if(b.id==='more'){showN+=60;render();return}
 if(b.id==='addExp'){openExp();return}
 if(d.exp){openExp(exps.find(x=>x.id===d.exp));return}
-if(d.rm){repMode=d.rm;render();return}
-if(d.rnow){if(repMode==='week')repW=weekStart(today());else repM=today().slice(0,7);render();return}
-if(d.mon){if(repMode==='week'){repW=addDays(repW,7*(+d.mon));render();return}const[y,m]=repM.split('-').map(Number);const x=new Date(y,m-1+(+d.mon),1);repM=x.getFullYear()+'-'+pad(x.getMonth()+1);render();return}
+if(d.rm){repMode=d.rm;repF='all';render();return}
+if(d.rnow){if(repMode==='day')repD=today();else if(repMode==='week')repW=weekStart(today());else repM=today().slice(0,7);render();return}
+if(d.mon){if(repMode==='day'){repD=addDays(repD,+d.mon);render();return}if(repMode==='week'){repW=addDays(repW,7*(+d.mon));render();return}const[y,m]=repM.split('-').map(Number);const x=new Date(y,m-1+(+d.mon),1);repM=x.getFullYear()+'-'+pad(x.getMonth()+1);render();return}
 if(d.rcj!==undefined){const j=curC?._.jobs[+d.rcj];if(j)openRc(rcJob(curC,j));return}
 if(d.rcp!==undefined){openRc(rcPay(curC,+d.rcp));return}
 if(d.open){openCust(d.open);return}
@@ -752,6 +817,9 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setV
 $('q').addEventListener('input',()=>{showN=40;render()});
 document.addEventListener('change',e=>{if(e.target.id==='cs'){cs=e.target.value;render()}});
 $('add').addEventListener('click',()=>openJob(null));
+/* rəqəm xanaları siçan təkəri və ya ↑↓ düymələri ilə təsadüfən dəyişməsin */
+document.addEventListener('wheel',e=>{const a=document.activeElement;if(a&&a.type==='number'&&e.target===a)a.blur()},{passive:true});
+document.addEventListener('keydown',e=>{if(e.target.type==='number'&&(e.key==='ArrowUp'||e.key==='ArrowDown'))e.preventDefault();if(e.key==='Enter'&&e.target.dataset?.today){e.target.click()}});
 
 /* ---------- Supabase: config, cache, auth, load ---------- */
 const SB_URL='https://lgwusptxsfuaxidombvb.supabase.co',SB_KEY='sb_publishable_W5xvl6lAhG55XoBxMRtsfg_4COPNpUt';
