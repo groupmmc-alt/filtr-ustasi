@@ -220,6 +220,8 @@ main{position:relative;z-index:2}
 <option>Kartric dəyişmə</option><option>Membran dəyişmə</option><option>Servis / yoxlama</option><option>Təmir</option>
 <option>Quraşdırma</option><option>Satış (nağd)</option><option>Satış (kredit)</option><option>Digər</option></select></label>
 </div>
+<label>Hansı filtr</label>
+<div class="chips" id="jDev"><button type="button" class="chip" data-d="ev">Ev filtri</button><button type="button" class="chip" data-d="col">Çöl filtri (magistral)</button><button type="button" class="chip" data-d="iki">İkisi də</button></div>
 <div class="row">
 <label>Aparat növü<select id="jAType"><option value="aciq">Açıq aparat</option><option value="qapali">Qapalı aparat</option></select></label>
 <label>İşi kim gördü<select id="jUsta"></select></label>
@@ -239,12 +241,13 @@ main{position:relative;z-index:2}
 <label>Aylıq<input id="cMon" type="number" min="0" inputmode="decimal" value="50"></label>
 <label>Neçə ay<input id="cN" type="number" min="1" max="36" inputmode="numeric" value="6"></label>
 </div>
-<label>Növbəti servis</label>
+<label id="jNextL">Növbəti servis</label>
 <div class="chips" id="jNextC">
 <button type="button" class="chip" data-m="3">3 ay</button><button type="button" class="chip" data-m="6">6 ay</button>
 <button type="button" class="chip" data-m="12">1 il</button><button type="button" class="chip" data-m="0">Lazım deyil</button>
 </div>
 <input id="jNext" type="date" aria-label="Növbəti servis tarixi">
+<div id="jN2" hidden style="display:grid;gap:8px"><label>Çöl filtrinin növbəti servisi</label><div class="chips" id="jNextC2"><button type="button" class="chip" data-m="3">3 ay</button><button type="button" class="chip" data-m="6">6 ay</button><button type="button" class="chip" data-m="12">1 il</button></div><input id="jNext2" type="date" aria-label="Çöl filtrinin növbəti servis tarixi"></div>
 <label>Qeyd<textarea id="jNote" rows="2" placeholder="Problem, əlavə qeyd…"></textarea></label>
 <div class="fbtn">
 <button class="btn ghost" type="button" id="jDel" hidden>Sil</button>
@@ -314,6 +317,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const MON=['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
 const PARTS=['1-ci kartric','2-ci kartric','3-cü kartric','Membran','Postkarbon','Mineralizator','Nasos','Kran','Bak','Şlanq / fitinq','Adapter','Digər'];
 const isCred=j=>j.pay==='kredit'||(!j.pay&&/kredit/i.test(j.type||''));
+const DEVL={ev:'Ev filtri',col:'Çöl filtri',iki:'Ev + çöl filtri'};
+const devOf=j=>j.dev==='col'||j.dev==='iki'?j.dev:'ev';
+const covers=(j,d)=>{const x=devOf(j);return x==='iki'||x===d};
+const devNext=(j,d)=>{const n=d==='col'&&devOf(j)==='iki'?j.nextCol:j.next;return n===''&&j.nextSet?'':(n||addMonths(j.date,6))};
 const isSale=j=>/Satış|Quraşdırma/.test(j.type||'');
 
 let arch=[],dbDocs=new Map(),exps=[],canWrite=true,view='today',showN=40,repM=today().slice(0,7);
@@ -329,7 +336,8 @@ const old=n=>/^[123]-(ci|cü) kartric$/.test(n||''),k=parts.filter(p=>old(p.n));
 if(k.length){const i=parts.findIndex(p=>old(p.n)),sm=f=>k.some(p=>num(p[f])!=null)?k.reduce((s,p)=>s+(num(p[f])??0),0):'';parts=parts.filter(p=>!old(p.n));parts.splice(i,0,{n:'3 filtr',a:sm('a'),q:sm('q')})}
 if(!parts.some(p=>p.n==='Flow')){const m=parts.findIndex(p=>p.n==='Mineralizator');parts.splice(m>=0?m+1:parts.length,0,{n:'Flow',a:'',q:''})}
 if(!parts.some(p=>/^Dəst/.test(p.n)))parts.unshift({n:'Dəst (hamısı)',a:'',q:''})}
-return{v:2,parts,aps:Array.isArray(x.aps)?x.aps:d.aps,ustas:Array.isArray(x.ustas)?x.ustas:d.ustas,biz:x.biz&&typeof x.biz==='object'?{...d.biz,...x.biz}:d.biz}}
+if((x.v||0)<3&&!parts.some(p=>/çöl/i.test(p.n||''))){const g=parts.findIndex(p=>p.n==='Digər');parts.splice(g>=0?g:parts.length,0,{n:'Çöl filtri kartrici',a:'',q:''})}
+return{v:3,parts,aps:Array.isArray(x.aps)?x.aps:d.aps,ustas:Array.isArray(x.ustas)?x.ustas:d.ustas,biz:x.biz&&typeof x.biz==='object'?{...d.biz,...x.biz}:d.biz}}
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 function partCost(n,at){const p=CFG.parts.find(x=>x.n===n);if(!p)return null;const a=num(p.a),q=num(p.q);return at==='qapali'?(q??a):(a??q)}
 function apFind(m){const k=String(m||'').trim().toLowerCase();return k?CFG.aps.find(x=>String(x.n).trim().toLowerCase()===k)||null:null}
@@ -345,8 +353,11 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 /* ---------- core: reminders ---------- */
 function calc(c){
 const jobs=[...(c.jobs||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-const last=jobs[0];let svc='';
-if(last&&!c.stop){svc=last.next===''&&last.nextSet?'':(last.next||addMonths(last.date,6))}
+const last=jobs[0];let svc='';const sv={};
+if(!c.stop)for(const d of['ev','col']){const lj=jobs.find(j=>covers(j,d));if(lj){const n=devNext(lj,d);if(n)sv[d]=n}}
+const hasCol=jobs.some(j=>covers(j,'col')),hasEv=jobs.some(j=>covers(j,'ev')),two=hasCol&&hasEv;
+svc=[sv.ev,sv.col].filter(Boolean).sort()[0]||'';
+const svcDev=!svc?'':two?(sv.ev===sv.col?'iki':sv.col===svc?'col':'ev'):hasCol?'col':'';
 if(svc&&c.snooze&&c.snooze>svc)svc=c.snooze;
 const unpaid=(c.plan||[]).filter(p=>!p.ok).sort((a,b)=>a.d.localeCompare(b.d));
 const borc=jobs.filter(j=>!isCred(j)&&j.pay==='borc'&&!j.paid);
@@ -354,7 +365,7 @@ let pay=unpaid[0]?.d||'';if(pay&&c.snooze&&c.snooze>pay)pay=c.snooze;
 const debt=unpaid.reduce((s,p)=>s+(+p.a||0),0)+borc.reduce((s,j)=>s+(+j.price||0),0);
 const t0=today(),lateP=unpaid.filter(p=>p.d<t0),late=lateP.reduce((s,p)=>s+(+p.a||0),0)+borc.reduce((s,j)=>s+(+j.price||0),0);
 let remind=[svc,pay].filter(Boolean).sort()[0]||'';
-return{jobs,last,svc,pay,unpaid,borc,debt,late,lateN:lateP.length,remind};
+return{jobs,last,svc,sv,svcDev,two,pay,unpaid,borc,debt,late,lateN:lateP.length,remind};
 }
 function rebuild(){
 const m=new Map();
@@ -367,7 +378,7 @@ custs=[...m.values()].filter(c=>!c.deleted).map(c=>({...c,_:calc(c)}));
 function wa(c,kind){const n=intl(c.phone);if(!n)return'';
 const nm=c.name;let msg;
 if(kind==='pay'){const p=c._.unpaid[0];msg=`Salam, ${nm}! Filtrin aylıq ödənişi${p?.a?' ('+money(p.a)+')':''} ${p?fmtD(p.d)+' tarixinə':''} düşür. Xahiş edirik vaxtında ödəyəsiniz. Təşəkkür edirik!`}
-else if(kind==='svc'){msg=`Salam, ${nm}! Su filtrinizin kartriclərinin dəyişmə vaxtı çatıb${c._.last?' (son servis: '+fmtD(c._.last.date)+')':''}. Sağlam su üçün vaxtında dəyişmək vacibdir. Sizə hansı gün uyğundur?`}
+else if(kind==='svc'){msg=`Salam, ${nm}! ${c._.svcDev==='col'?'Çöl (magistral) filtrinizin':c._.svcDev==='iki'?'Ev və çöl filtrlərinizin':'Su filtrinizin'} kartriclərinin dəyişmə vaxtı çatıb${c._.last?' (son servis: '+fmtD(c._.last.date)+')':''}. Sağlam su üçün vaxtında dəyişmək vacibdir. Sizə hansı gün uyğundur?`}
 else msg=`Salam, ${nm}!`;
 return'https://wa.me/'+n+'?text='+encodeURIComponent(msg)}
 
@@ -376,13 +387,13 @@ function card(c,kind){
 const x=c._;let tag='',amt='';
 if(kind==='pay'&&x.unpaid[0]){const d=daysTo(x.unpaid[0].d);tag=`<span class="pill ${d<0?'red':'hot'}">${d<0?esc(-d)+' gün gecikir':d===0?'Ödəniş bu gün':esc(d)+' gün sonra ödəniş'}</span>`;amt=`<span class="amt">${esc(money(x.unpaid[0].a))}</span>`}
 else if(kind==='pay'){tag=`<span class="pill red">Borc ${esc(money(x.debt))}</span>`}
-else if(kind==='svc'){const d=daysTo(x.svc);tag=`<span class="pill ${d<0?'red':'hot'}">${d<0?'Servis '+esc(-d)+' gün gecikir':d===0?'Servis bu gün':'Servisə '+esc(d)+' gün'}</span>`}
+else if(kind==='svc'){const d=daysTo(x.svc);tag=`<span class="pill ${d<0?'red':'hot'}">${x.svcDev?esc(DEVL[x.svcDev])+' · ':''}${d<0?'Servis '+esc(-d)+' gün gecikir':d===0?'Servis bu gün':'Servisə '+esc(d)+' gün'}</span>`}
 else if(kind==='lost'){tag=`<span class="pill red">${esc(Math.round(-daysTo(x.svc)/30))} aydır gəlməyib</span>`}
 const dl=debtLine(x);
 const link=wa(c,kind==='pay'?'pay':kind==='cust'?'':'svc');
 return`<article class="item"><div><h3 data-open="${esc(c.id)}">${esc(c.name)}</h3>
 <div class="meta">${c.phone?`<span>${esc(c.phone)}</span>`:''}${c.addr?`<span>${esc(c.addr)}</span>`:''}</div>
-${dl}<div class="meta">${x.last?`<span>Son: ${esc(x.last.type)} · ${esc(fmtD(x.last.date))}</span>`:''}${x.last?.model?`<span>${esc(x.last.model)}</span>`:''}</div></div>
+${dl}<div class="meta">${x.last?`<span>Son: ${esc(x.last.type)} · ${esc(fmtD(x.last.date))}</span>`:''}${x.last?.model?`<span>${esc(x.last.model)}</span>`:''}</div>${x.two&&!c.stop?`<div class="meta"><span>Ev filtri: ${esc(fmtD(x.sv.ev)||'—')}</span><span>Çöl filtri: ${esc(fmtD(x.sv.col)||'—')}</span></div>`:''}</div>
 <div class="right">${amt}${tag}</div>
 <div class="acts">${link?`<a class="btn sm wa" href="${esc(link)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
 ${canWrite&&(kind==='pay')?`<button class="btn sm" type="button" data-paid="${esc(c.id)}">Ödədi</button>`:''}
@@ -456,7 +467,7 @@ r.inc=r.sale+r.svc+r.cred;r.net=r.inc-r.cost-r.exp-r.usta;return r}
 const KL={svc:'Servis',sale:'Satış',cred:'Kredit ödənişi',borc:'Borc',ksale:'Kreditlə satış'};
 function rangeItems(from,to){const inR=d=>!!d&&d>=from&&d<to,L=[];
 for(const c of custs){
-for(const j of c.jobs||[]){const w=(j.type||'')+(j.model?' · '+j.model:'')+((j.parts||[]).length?' · '+j.parts.join(', '):''),jc=(+j.cost||0)+(+j.ustaPay||0);
+for(const j of c.jobs||[]){const w=(devOf(j)!=='ev'?DEVL[devOf(j)]+' · ':'')+(j.type||'')+(j.model?' · '+j.model:'')+((j.parts||[]).length?' · '+j.parts.join(', '):''),jc=(+j.cost||0)+(+j.ustaPay||0);
 const paid=!isCred(j)&&j.pay!=='borc'||(j.pay==='borc'&&j.paid),d=j.pay==='borc'?(j.paidOn||j.date):j.date;
 if(paid&&inR(d))L.push({date:d,cid:c.id,cn:c.name||'',k:isSale(j)?'sale':'svc',what:w,amt:+j.price||0,cost:inR(j.date)?jc:0});
 else if(inR(j.date))L.push({date:j.date,cid:c.id,cn:c.name||'',k:isCred(j)?'ksale':'borc',what:w,amt:0,owed:isCred(j)?0:(+j.price||0),cost:jc});}
@@ -555,13 +566,13 @@ const c=custs.find(x=>x.id===id);if(!c)return;curC=c;const x=c._;$('cBody').oncl
 const t=today();
 $('cBody').innerHTML=`<h2>${esc(c.name)}</h2>
 <div class="meta">${c.phone?`<span>${esc(c.phone)}</span>`:''}${c.phone2?`<span>${esc(c.phone2)}</span>`:''}${c.addr?`<span>${esc(c.addr)}</span>`:''}</div>
-<div class="meta">${x.svc?`<span>Növbəti servis: <b>${esc(fmtD(x.svc))}</b></span>`:c.stop?'<span>Artıq servis istəmir</span>':''}</div>${debtLine(x)}
+<div class="meta">${x.svc?`${x.two&&!c.stop?`<span>Ev filtri — növbəti servis: <b>${esc(fmtD(x.sv.ev)||'—')}</b></span><span>Çöl filtri — növbəti servis: <b>${esc(fmtD(x.sv.col)||'—')}</b></span>`:`<span>Növbəti servis${x.svcDev==='col'?' (çöl filtri)':''}: <b>${esc(fmtD(x.svc))}</b></span>`}`:c.stop?'<span>Artıq servis istəmir</span>':''}</div>${debtLine(x)}
 <div class="acts">${wa(c,'')?`<a class="btn sm wa" href="${esc(wa(c,''))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${mapUrl(c)?`<a class="btn ghost sm" href="${esc(mapUrl(c))}" target="_blank" rel="noopener">📍 Xəritədə aç</a>`:''}
 ${canWrite?`<button class="btn sm" type="button" data-job="${esc(c.id)}">+ Yeni iş</button><button class="btn ghost sm" type="button" data-editc="${esc(c.id)}">Məlumatı düzəlt</button><button class="btn ghost sm" type="button" data-stop="${esc(c.id)}">${c.stop?'Yenə xatırlat':'Artıq istəmir'}</button>`:''}</div>
 ${(c.plan||[]).length?`<h2 style="font-size:17px;margin-top:6px">Kredit ödənişləri <span class="meta">— toxunun: ödədi / ödəmədi</span></h2>${canWrite?`<div><button class="btn ghost sm" type="button" data-pedit="${esc(c.id)}">✎ Qrafiki düzəlt (tarix, məbləğ)</button></div>`:''}<div class="plan">${c.plan.map((p,i)=>`<div class="pr"><button type="button" data-pl="${i}" class="${p.ok?'ok':p.d<t?'late':''}"><span>${esc(fmtD(p.d))}${p.t?' · '+esc(p.t):''}</span><span>${p.a?esc(money(p.a)):''} ${p.ok?'✓ ödənib':p.d<t?'gecikir':'gözlənilir'}</span></button>${canWrite&&!p.ok?`<button class="btn ghost sm" type="button" data-plmv="${i}" title="Bu ayın pulunu növbəti aya əlavə et">→ gələn aya</button>`:''}${p.ok?`<button class="btn ghost sm" type="button" data-rcp="${i}" title="Ödəniş qəbzi">🧾 Qəbz</button>`:''}</div>`).join('')}</div>`:''}
 <h2 style="font-size:17px;margin-top:6px">Görülən işlər (${esc(x.jobs.length)})</h2>
-<div class="hist">${x.jobs.map((j,ji)=>`<div class="j"><b>${esc(fmtD(j.date))} · ${esc(j.type)}</b>${j.price?` · ${esc(money(j.price))}`:''}${j.cost?` <span class="meta" style="display:inline">(maya ${esc(money(j.cost))})</span>`:''}${j.pay==='borc'&&!j.paid?' <span class="pill red">borc</span>':''}
-<div class="meta">${j.parts?.length?`<span>Dəyişdi: ${esc(j.parts.join(', '))}</span>`:''}${j.model?`<span>${esc(j.model)}</span>`:''}${j.atype?`<span>${j.atype==='qapali'?'Qapalı':'Açıq'} aparat</span>`:''}${j.usta?`<span>Gördü: ${esc(j.usta)}${j.ustaPay?' ('+esc(money(j.ustaPay))+')':''}</span>`:''}${j.next?`<span>Növbəti: ${esc(fmtD(j.next))}</span>`:''}</div>${j.note?`<div class="meta">${esc(j.note)}</div>`:''}
+<div class="hist">${x.jobs.map((j,ji)=>`<div class="j"><b>${esc(fmtD(j.date))} · ${esc(j.type)}</b>${devOf(j)!=='ev'?` <span class="pill">${esc(DEVL[devOf(j)])}</span>`:''}${j.price?` · ${esc(money(j.price))}`:''}${j.cost?` <span class="meta" style="display:inline">(maya ${esc(money(j.cost))})</span>`:''}${j.pay==='borc'&&!j.paid?' <span class="pill red">borc</span>':''}
+<div class="meta">${j.parts?.length?`<span>Dəyişdi: ${esc(j.parts.join(', '))}</span>`:''}${j.model?`<span>${esc(j.model)}</span>`:''}${j.atype?`<span>${j.atype==='qapali'?'Qapalı':'Açıq'} aparat</span>`:''}${j.usta?`<span>Gördü: ${esc(j.usta)}${j.ustaPay?' ('+esc(money(j.ustaPay))+')':''}</span>`:''}${devOf(j)==='iki'?`<span>Növbəti: ev ${esc(fmtD(j.next)||'—')} · çöl ${esc(fmtD(j.nextCol)||'—')}</span>`:j.next?`<span>Növbəti: ${esc(fmtD(j.next))}</span>`:''}</div>${j.note?`<div class="meta">${esc(j.note)}</div>`:''}
 <div class="acts"><button class="btn sm wa" type="button" data-rcj="${ji}">🧾 Qəbz</button>${canWrite?`<button class="btn ghost sm" type="button" data-ej="${esc(j.id||'')}" data-ed="${esc(j.date)}" data-et="${esc(j.type)}">Düzəlt</button>${j.pay==='borc'&&!j.paid?`<button class="btn sm" type="button" data-jpaid="${esc(j.id||'')}">Borcu ödədi</button>`:''}`:''}</div></div>`).join('')||empty('Hələ iş yoxdur.')}</div>
 <div class="fbtn"><button class="btn ghost" type="button" data-close>Bağla</button></div>`;
 if(!$('dCust').open)$('dCust').showModal();
@@ -595,6 +606,9 @@ if(b.length){h.innerHTML=esc('Avtomatik maya: '+b.join(' + ')+' = '+money(s))+(c
 if(!costManual){$('jCost').value=s;$('jCostErr').hidden=true;$('jCost').classList.remove('bad')}}}
 function ustaUI(want){const sel=$('jUsta');const list=[...CFG.ustas];if(want&&!list.includes(want))list.push(want);
 sel.innerHTML='<option value="">Özüm</option>'+list.map(u=>`<option>${esc(u)}</option>`).join('');sel.value=want||''}
+function jDev(){return document.querySelector('#jDev .chip[aria-pressed=true]')?.dataset.d||'ev'}
+function setNext2Chip(){const d=$('jDate').value,n=$('jNext2').value;document.querySelectorAll('#jNextC2 .chip').forEach(b=>b.setAttribute('aria-pressed',String(!!n&&!!d&&addMonths(d,+b.dataset.m)===n)))}
+function jDevSet(v){document.querySelectorAll('#jDev .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===v)));$('jN2').hidden=v!=='iki';$('jNextL').textContent=v==='iki'?'Ev filtrinin növbəti servisi':v==='col'?'Çöl filtrinin növbəti servisi':'Növbəti servis';setNext2Chip()}
 function uPayUI(){$('jUPayL').hidden=!$('jUsta').value}
 function openJob(cid,job){
 jCust=cid?getC(cid):null;jEdit=job||null;
@@ -604,7 +618,9 @@ $('jPhone').value=jCust?.phone||'';$('jName').value=jCust?.name||'';$('jAddr').v
 $('jDate').value=job?.date||today();$('jType').value=job?.type||'Kartric dəyişmə';
 chipsParts(job?.parts||[]);$('jModel').value=job?.model||jCust?.jobs?.find(j=>j.model)?.model||'';
 $('jPrice').value=job?.price??'';$('jCost').value=job?.cost??'';$('jCostErr').hidden=true;$('jCost').classList.remove('bad');$('jPay').value=job?.pay==='borc'?'borc':'nagd';
-$('jNext').value=job?(job.next||''):addMonths($('jDate').value,6);$('jNote').value=job?.note||'';
+$('jNext').value=job?(job.next||''):addMonths($('jDate').value,6);
+$('jNext2').value=job?(job.nextCol||''):addMonths($('jDate').value,6);
+jDevSet(job?devOf(job):devOf(jCust?.jobs?.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]||{}));$('jNote').value=job?.note||'';
 $('jDel').hidden=!job;$('jDel').textContent='Sil';payUI();setNextChip();
 fillModelSel();
 $('jAType').value=job?.atype||jCust?.jobs?.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).find(j=>j.atype)?.atype||'aciq';
@@ -626,6 +642,10 @@ $('jParts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)
 $('jNextC').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('jNext').value=b.dataset.m==='0'?'':addMonths($('jDate').value||today(),+b.dataset.m);setNextChip()});
 $('jDate').addEventListener('change',()=>{if(!jEdit&&$('jNext').value)$('jNext').value=addMonths($('jDate').value,6);setNextChip()});
 $('jNext').addEventListener('change',setNextChip);
+$('jDev').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)jDevSet(b.dataset.d)});
+$('jNextC2').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('jNext2').value=addMonths($('jDate').value||today(),+b.dataset.m);setNext2Chip()});
+$('jNext2').addEventListener('change',setNext2Chip);
+$('jDate').addEventListener('change',()=>{if(!jEdit&&$('jNext2').value)$('jNext2').value=addMonths($('jDate').value,6);setNext2Chip()});
 $('jCost').addEventListener('input',()=>{$('jCostErr').hidden=true;$('jCost').classList.remove('bad');costManual=true;upCost()});
 $('fJob').addEventListener('submit',async e=>{e.preventDefault();
 if($('jCost').value.trim()===''){$('jCostErr').hidden=false;$('jCost').classList.add('bad');$('jCost').scrollIntoView({block:'center'});$('jCost').focus();toast('Material mayasını yazmamısınız — yadda saxlanılmadı');return}
@@ -638,8 +658,9 @@ if(!ex&&dbDocs.has(c.id))c.id='c'+uid();
 if(ex&&!c.addr)c.addr=$('jAddr').value.trim();}
 const j={id:jEdit?.id||uid(),date:$('jDate').value,type:$('jType').value,parts:[...document.querySelectorAll('#jParts .chip[aria-pressed=true]')].map(b=>b.textContent),
 model:$('jModel').value.trim(),price:$('jPrice').value===''?null:+$('jPrice').value,cost:$('jCost').value===''?null:+$('jCost').value,
-next:$('jNext').value||'',nextSet:true,note:$('jNote').value.trim(),atype:$('jAType').value};
+next:$('jNext').value||'',nextSet:true,dev:jDev(),note:$('jNote').value.trim(),atype:$('jAType').value};
 if($('jUsta').value){j.usta=$('jUsta').value;j.ustaPay=+$('jUPay').value||0}
+if(j.dev==='iki')j.nextCol=$('jNext2').value||'';
 {const lc=$('jLoc').value.trim();if(lc)c.loc=lc}
 if(j.type==='Satış (kredit)'){j.pay='kredit';
 if(!jEdit){const f=+$('cFirst').value||0,mo=+$('cMon').value||0,n=Math.max(1,+$('cN').value||1);
@@ -736,6 +757,7 @@ function rcCust(c){return{name:c.name||'',phone:c.phone||'',addr:c.addr||''}}
 function rcJob(c,j){if(!c||!j)return null;const sale=isSale(j),L=[['Görülən iş',j.type||'']];
 if(j.parts?.length)L.push(['Dəyişdirilən hissələr',j.parts.join(', ')]);
 if(j.model)L.push(['Aparat / model',j.model]);
+if(devOf(j)!=='ev')L.push(['Filtr',DEVL[devOf(j)]]);if(devOf(j)==='iki'&&j.nextCol)L.push(['Çöl filtrinin növbəti servisi',fmtD(j.nextCol)]);
 let P;
 if(isCred(j)){const pl=c.plan||[],un=pl.filter(p=>!p.ok).sort((a,b)=>a.d.localeCompare(b.d));P=[['Ödəniş','Kreditlə (hissə-hissə)'],['İndiyədək ödənilib',money(sumA(pl.filter(p=>p.ok)))],['Qalıq borc',money(sumA(un))]];if(un[0])P.push(['Növbəti ödəniş',fmtD(un[0].d)+' · '+money(un[0].a)])}
 else if(j.pay==='borc'&&!j.paid)P=[['Ödəniş','Ödənilməyib (borc)']];
