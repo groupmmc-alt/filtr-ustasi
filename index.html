@@ -164,6 +164,36 @@ main{position:relative;z-index:2}
 .inc .mk{display:none;margin-top:4px}.inc.day .dt{display:none}
 @media(max-width:600px){.inc .wh,.inc .yr{display:none}.inc .mk{display:block}.inc td,.inc th{padding:9px 7px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}.item,.chip,.bars i{transition:none}}
+
+/* hədəf taxtası */
+.gcard{background:linear-gradient(135deg,var(--sea),#127a8c);color:#fff;border-radius:18px;padding:16px 18px;margin-top:14px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;box-shadow:0 4px 14px rgb(11 92 107/.25)}
+.gcard .pct{font-size:clamp(40px,11vw,58px);font-weight:700;line-height:1}
+.gcard .pct small{font-size:.45em;font-weight:600}
+.gcard .gl{font-size:13px;opacity:.85}
+.gcard .gv{font-weight:600;font-size:clamp(15px,4vw,18px);margin-top:2px}
+.gbar{position:relative;height:14px;border-radius:99px;background:rgb(255 255 255/.22);margin-top:8px;overflow:hidden}
+.gbar i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:99px}
+.gbar.big{height:26px;background:color-mix(in srgb,var(--sea2) 15%,transparent);overflow:visible;margin-top:16px}
+.gbar.big i{background:linear-gradient(90deg,var(--sea2),var(--ok))}
+.gbar .ms{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--line)}
+.gbar .ideal{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--acc);border-radius:2px}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.gpct{font-size:clamp(54px,16vw,84px);font-weight:700;line-height:1;color:var(--sea2)}
+.gpct small{font-size:.4em}
+.gsum{font-size:clamp(17px,4.5vw,22px);font-weight:600}
+.gsum span{color:var(--mute);font-weight:400}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.step{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:var(--card)}
+.step b{display:block;font-size:18px}
+.step small{display:block;color:var(--mute);font-size:12.5px}
+.step.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:transparent}
+.step.ok b{color:var(--ok)}
+.gchart{width:100%;height:auto;display:block;margin-top:10px}
+.gnote{margin-top:12px;padding:10px 12px;border-radius:12px;font-weight:500}
+.gnote.up{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.gnote.dn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:620px){.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -265,6 +295,20 @@ main{position:relative;z-index:2}
 </div></dialog>
 <dialog id="dCust"><div class="dbody" id="cBody"></div></dialog>
 
+<dialog id="dGoal"><form id="fGoal">
+<h2>Hədəfi dəyiş</h2>
+<label>Hədəf məbləğ (₼) *<input id="gAmt" type="number" min="1" step="100" inputmode="decimal" required></label>
+<label>Nə sayılsın<select id="gM"><option value="inc">Gələn pul (satış + servis + kredit ödənişi)</option><option value="net">Xalis qazanc (maya və xərclər çıxılmaqla)</option></select></label>
+<div class="row">
+<label>Başlanğıc tarixi *<input id="gFrom" type="date" required></label>
+<label>Son tarix (istəsəniz)<input id="gTo" type="date"></label>
+</div>
+<p class="meta" style="margin:0">Son tarix yazsanız, proqram gündə nə qədər yığmalı olduğunuzu da hesablayacaq.</p>
+<div class="fbtn">
+<button class="btn ghost" type="button" data-close>Bağla</button>
+<button class="btn" type="submit">Yadda saxla</button>
+</div>
+</form></dialog>
 <dialog id="dExp"><form id="fExp">
 <h2 id="eT">Xərc yaz</h2>
 <div class="row">
@@ -326,7 +370,8 @@ const isSale=j=>/Satış|Quraşdırma/.test(j.type||'');
 let arch=[],dbDocs=new Map(),exps=[],canWrite=true,view='today',showN=40,repM=today().slice(0,7);
 let custs=[],cf='all',cs='last',tbl=true,sb=null,me=null;
 /* maya siyahısı, ustalar — bazada xercler cədvəlində 'cfg-ayarlar' sətrində saxlanır */
-const CFG_ID='cfg-ayarlar';
+const CFG_ID='cfg-ayarlar',GOAL_ID='cfg-hedef';
+let GOAL={amt:25000,m:'inc',from:'2026-12-01',to:''};
 const PARTS2=['Dəst (hamısı)','3 filtr','Membran','Postkarbon','Mineralizator','Flow','Nasos','Kran','Bak','Şlanq / fitinq','Adapter','Digər'];
 const defCfg=()=>({v:2,parts:PARTS2.map(n=>({n,a:n==='3 filtr'?15:n==='Kran'?10:'',q:n==='Kran'?10:''})),aps:[{n:'Waterboss',m:215}],ustas:['Usta Elvin'],biz:{n:'Su Filtrləri',p:'',ig:'su_filtirlerri'}});
 let CFG=defCfg();
@@ -414,6 +459,7 @@ const n=pays.length+svcs.length;$('nToday').hidden=!n;$('nToday').textContent=n;
 $('q').hidden=view!=='cust';
 let h='';
 if(view==='today'){
+h+=goalCard();
 const TD=custs.reduce((s,c)=>s+c._.debt,0),TL=custs.reduce((s,c)=>s+c._.late,0),TN=custs.filter(c=>c._.debt>0).length;
 {const r=rangeSum(t,addDays(t,1));h+=`<section class="big todayc" data-today="1" role="button" tabindex="0" aria-label="Bu günün hesabatı"><div><div class="meta">Bu gün gələn pul</div><div class="tv">${esc(money(r.inc))}</div><div class="meta"><span>${esc(r.jobs)} iş</span><span>xalis qazanc ${esc(money(r.net))}</span></div></div><span class="btn ghost sm">Kimdən gəldi →</span></section>`}
 if(TD>0)h+=`<section class="big" style="margin-top:14px"><div class="rows" style="margin-top:0"><div class="out"><span>Gecikən borclar</span><b>${esc(money(TL))}</b></div><div><span>Ümumi qalıq borc <span class="meta">(${esc(TN)} müştəri)</span></span><b>${esc(money(TD))}</b></div></div></section>`;
@@ -445,6 +491,7 @@ const l=custs.filter(c=>c._.svc&&c._.svc<old).sort((a,b)=>b._.svc.localeCompare(
 h=`<h2>Çoxdandır gəlməyənlər <span>${esc(l.length)} müştəri</span></h2><p class="meta" style="margin:0 0 10px">Servis vaxtı 2 aydan çox keçib. Ən yenilərdən başlayın — onları geri qaytarmaq asandır. Artıq istəməyənlər üçün kartda “Artıq istəmir” basın.</p><div class="list">${l.slice(0,showN).map(c=>card(c,'lost')).join('')}</div>`;
 if(l.length>showN)h+=`<button class="btn ghost more" type="button" id="more">Daha çox göstər</button>`;
 }else if(view==='maya'){if(mDirty)return;h=mayaView()}
+else if(view==='goal')h=goalView();
 else h=report();
 $('view').innerHTML=h;
 }
@@ -529,6 +576,44 @@ ${!D&&top.length>1?`<h2>Ən çox pul gətirənlər</h2><section class="big rk">$
 <h2>Xərclər <span>${esc(money(r.exp+r.usta))}</span></h2>
 ${canWrite?`<button class="btn" type="button" id="addExp" style="margin-bottom:10px">+ Xərc yaz</button>`:''}
 <div class="list">${ux.map(u=>`<article class="item"><div><h3 data-open="${esc(u.cid)}">${esc(u.usta)} — iş</h3><div class="meta"><span>${esc(fmtD(u.date))}</span><span>Müştəri: ${esc(u.cn)}</span></div></div><div class="right"><span class="amt">−${esc(money(u.amt))}</span></div></article>`).join('')}${ex.map(e=>`<article class="item"><div><h3 data-exp="${esc(e.id)}">${esc(e.cat)}</h3><div class="meta"><span>${esc(fmtD(e.date))}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div></div><div class="right"><span class="amt">−${esc(money(e.amt))}</span></div></article>`).join('')}${ex.length||ux.length?'':empty(D?'Bu gün xərc yazılmayıb.':W?'Bu həftə xərc yazılmayıb.':'Bu ay xərc yazılmayıb (benzin, material alışı, reklam…).')}</div>`}
+
+/* ---------- hədəf taxtası ---------- */
+function goalCalc(){const t=today(),G=GOAL,amt=+G.amt||0,from=G.from||t,end=G.to?addDays(G.to,1):'',upTo=end&&end<addDays(t,1)?end:addDays(t,1);
+const r=from<upTo?rangeSum(from,upTo):{inc:0,net:0},got=G.m==='net'?r.net:r.inc,pct=amt>0?got/amt*100:0;
+const tr=rangeSum(t,addDays(t,1)),todayGot=G.m==='net'?tr.net:tr.inc;
+let left=null,need=null,ideal=null;if(G.to){left=Math.max(0,daysTo(G.to)+1);need=left>0?Math.max(0,amt-got)/left:null;const tot=Math.max(1,daysTo(G.to)-daysTo(from)+1),past=Math.min(tot,Math.max(0,-daysTo(from)+1));ideal=past/tot*100}
+return{amt,from,got,pct,rest:Math.max(0,amt-got),todayGot,left,need,ideal,upTo}}
+const pctS=p=>(p>=100?Math.floor(p):p>=10?Math.floor(p):Math.floor(p*10)/10).toLocaleString('az-AZ');
+const ML=G=>G.m==='net'?'xalis qazanc':'yığılan pul';
+function goalCard(){const g=goalCalc(),w=Math.min(100,Math.max(0,g.pct));
+return`<section class="gcard" data-goal="1" role="button" tabindex="0" aria-label="Hədəf taxtası — ${esc(pctS(g.pct))} faiz tamamlanıb"><div class="pct">${esc(pctS(g.pct))}<small>%</small></div><div><div class="gl">🎯 Hədəf ${esc(money(g.amt))} · ${g.pct>=100?'tamamlandı!':'tamamlanıb'}</div><div class="gv">${esc(money(g.got))} ${esc(ML(GOAL))} · qalıb ${esc(money(g.rest))}</div><div class="gbar"><i style="width:${w.toFixed(1)}%"></i></div></div></section>`}
+function goalView(){const g=goalCalc(),G=GOAL,w=Math.min(100,Math.max(0,g.pct));
+const ms=[25,50,75,100].map(p=>{const v=g.amt*p/100;return{p,v,ok:g.got>=v}});
+/* gün-gün yığım (çox uzun olanda həftəlik) */
+const days=Math.max(1,Math.round((new Date(g.upTo)-new Date(g.from))/864e5)),wk=days>70,stp=wk?7:1,pts=[];let acc=0;
+for(let d=g.from;d<g.upTo;d=addDays(d,stp)){const e=addDays(d,stp)<g.upTo?addDays(d,stp):g.upTo,r=rangeSum(d,e);acc+=G.m==='net'?r.net:r.inc;pts.push({d,v:acc})}
+const W=600,H=170,P=28,mx=Math.max(g.amt,acc,1),n=Math.max(1,pts.length-1),X=i=>P+i*(W-2*P)/n,Y=v=>H-20-Math.max(0,v)/mx*(H-40);
+const line=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ');
+const chart=pts.length>1?`<svg class="gchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Yığımın artımı"><line x1="${P}" x2="${W-P}" y1="${Y(g.amt)}" y2="${Y(g.amt)}" stroke="var(--acc)" stroke-dasharray="6 5" stroke-width="2"/><text x="${W-P}" y="${Y(g.amt)-6}" text-anchor="end" font-size="13" fill="var(--acc)">Hədəf ${esc(money(g.amt))}</text><path d="${line} L${X(pts.length-1)} ${H-20} L${P} ${H-20}Z" fill="color-mix(in srgb,var(--sea2) 15%,transparent)"/><path d="${line}" fill="none" stroke="var(--sea2)" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(pts.length-1)}" cy="${Y(acc)}" r="5" fill="var(--sea2)"/><text x="${P}" y="${H-4}" font-size="12" fill="var(--mute)">${esc(fmtD(g.from).slice(0,5))}</text><text x="${W-P}" y="${H-4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(fmtD(addDays(g.upTo,-1)).slice(0,5))}</text></svg>`:'';
+let note='';if(g.pct>=100)note=`<div class="gnote up">🎉 Təbriklər! Hədəfə çatdınız — ${esc(money(g.got-g.amt))} artıq yığılıb.</div>`;
+else if(g.ideal!=null){const df=g.pct-g.ideal;note=df>=0?`<div class="gnote up">Qrafikdən öndəsiniz: bu günə qədər ${esc(pctS(g.ideal))}% olmalı idi, sizdə ${esc(pctS(g.pct))}%.</div>`:`<div class="gnote dn">Qrafikdən bir az geridəsiniz: bu günə qədər ${esc(pctS(g.ideal))}% olmalı idi. Gündə ${esc(money(g.need))} yığsanız çatacaqsınız.</div>`}
+return`<div class="gtop"><button class="btn ghost sm" type="button" data-v2="today">‹ Geri</button>${canWrite?`<button class="btn ghost sm" type="button" data-gedit="1">✎ Hədəfi dəyiş</button>`:''}</div>
+<section class="big" style="margin-top:12px"><div class="meta">🎯 Hədəf taxtası · ${esc(fmtD(g.from))}${G.to?' – '+esc(fmtD(G.to)):' tarixindən bəri'} · ${esc(ML(G))}</div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px"><div class="gpct">${esc(pctS(g.pct))}<small>%</small></div><div class="gsum">${esc(money(g.got))} <span>/ ${esc(money(g.amt))}</span></div></div>
+<div class="gbar big"><i style="width:${w.toFixed(1)}%"></i>${[25,50,75].map(p=>`<span class="ms" style="left:${p}%"></span>`).join('')}${g.ideal!=null&&g.pct<100?`<span class="ideal" style="left:${Math.min(100,g.ideal).toFixed(1)}%" title="Bu günə qədər olmalı idi"></span>`:''}</div>
+<div class="tiles t4"><div class="tile in"><small>Yığılıb</small><b>${esc(money(g.got))}</b></div><div class="tile out"><small>Qalıb</small><b>${esc(money(g.rest))}</b></div><div class="tile in"><small>Bu gün</small><b>+${esc(money(g.todayGot))}</b></div><div class="tile"><small>${g.left!=null?'Qalan gün':'Faiz'}</small><b>${g.left!=null?esc(g.left)+' gün':esc(pctS(g.pct))+'%'}</b></div></div>
+${note}</section>
+<h2>Pillələr</h2><div class="steps">${ms.map(m=>`<div class="step${m.ok?' ok':''}"><b>${m.ok?'✓ ':''}${m.p}%</b><small>${esc(money(m.v))}</small></div>`).join('')}</div>
+${chart?`<h2>Yığım necə artır <span>${wk?'həftə-həftə':'gün-gün'}</span></h2><section class="big">${chart}</section>`:''}
+${!G.to?`<p class="meta" style="margin:12px 2px 0">İpucu: “Hədəfi dəyiş”də son tarix yazsanız, gündə nə qədər yığmalı olduğunuz da görünəcək.</p>`:''}`}
+function openGoal(){$('gAmt').value=GOAL.amt;$('gM').value=GOAL.m;$('gFrom').value=GOAL.from;$('gTo').value=GOAL.to||'';$('dGoal').showModal()}
+$('fGoal').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return toast('Daxil olmamısınız');
+const H={amt:num($('gAmt').value)||25000,m:$('gM').value,from:$('gFrom').value||today(),to:$('gTo').value||''};if(H.to&&H.to<H.from)return toast('Son tarix başlanğıcdan əvvəl ola bilməz');
+const upd=new Date().toISOString(),{error}=await sb.from('xercler').upsert({id:GOAL_ID,data:{...H,updated:upd},updated_at:upd},{onConflict:'id'});
+if(error)return toast('Saxlamaq alınmadı — interneti yoxlayın');GOAL=H;cacheSave();render();$('dGoal').close();toast('Hədəf yadda saxlanıldı ✓')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-goal],[data-gedit],[data-v2]');if(!b)return;
+if(b.dataset.goal){setView('goal');return}if(b.dataset.gedit){openGoal();return}if(b.dataset.v2)setView(b.dataset.v2)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.goal){e.preventDefault();setView('goal')}});
 
 /* ---------- maya siyahısı ---------- */
 let mDraft=null,mDirty=false;
@@ -847,14 +932,14 @@ document.addEventListener('keydown',e=>{if(e.target.type==='number'&&(e.key==='A
 /* ---------- Supabase: config, cache, auth, load ---------- */
 const SB_URL='https://lgwusptxsfuaxidombvb.supabase.co',SB_KEY='sb_publishable_W5xvl6lAhG55XoBxMRtsfg_4COPNpUt';
 const CK='filtr-cache-';
-function cacheSave(){if(!me)return;try{localStorage.setItem(CK+me.id,JSON.stringify({c:[...dbDocs].map(([id,d])=>({...d,id})),e:exps,g:CFG}))}catch{}}
-function cacheLoad(){try{const x=JSON.parse(localStorage.getItem(CK+me.id)||'null');if(!x)return false;dbDocs=new Map(x.c.map(c=>{const o={...c};delete o.id;return[c.id,o]}));exps=x.e||[];if(x.g)CFG=normCfg(x.g);return true}catch{return false}}
+function cacheSave(){if(!me)return;try{localStorage.setItem(CK+me.id,JSON.stringify({c:[...dbDocs].map(([id,d])=>({...d,id})),e:exps,g:CFG,h:GOAL}))}catch{}}
+function cacheLoad(){try{const x=JSON.parse(localStorage.getItem(CK+me.id)||'null');if(!x)return false;dbDocs=new Map(x.c.map(c=>{const o={...c};delete o.id;return[c.id,o]}));exps=x.e||[];if(x.g)CFG=normCfg(x.g);if(x.h)GOAL={...GOAL,...x.h};return true}catch{return false}}
 async function fetchAll(t){let out=[],from=0;for(;;){const {data,error}=await sb.from(t).select('id,data').range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
 let loading=false;
 async function load(){
 if(!me||loading)return;loading=true;
 try{const [c,e]=await Promise.all([fetchAll('musteriler'),fetchAll('xercler')]);
-dbDocs=new Map(c.map(r=>[r.id,r.data]));{const g=e.find(r=>r.id===CFG_ID);if(g)CFG=normCfg(g.data)}exps=e.filter(r=>!String(r.id).startsWith('cfg-')).map(r=>({id:r.id,...r.data}));cacheSave();render();
+dbDocs=new Map(c.map(r=>[r.id,r.data]));{const g=e.find(r=>r.id===CFG_ID);if(g)CFG=normCfg(g.data);const h=e.find(r=>r.id===GOAL_ID);if(h)GOAL={...GOAL,...h.data}}exps=e.filter(r=>!String(r.id).startsWith('cfg-')).map(r=>({id:r.id,...r.data}));cacheSave();render();
 $('status').textContent=`${custs.length} müştəri · sinxron ✓`}
 catch{$('status').textContent=`${custs.length} müştəri · internet yoxdur, son saxlanan məlumat göstərilir`}
 finally{loading=false}
