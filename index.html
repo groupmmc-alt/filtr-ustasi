@@ -172,7 +172,7 @@ main{position:relative;z-index:2}
 .splash .sq{font-size:clamp(22px,6vw,34px);font-weight:700;line-height:1.35;max-width:760px}
 .splash .sa{font-size:clamp(15px,4vw,18px);opacity:.85}
 .splash .sb{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgb(255 255 255/.25);overflow:hidden}
-.splash .sb i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:sbar 2.2s linear forwards}
+.splash .sb i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:sbar 4s linear forwards}
 @keyframes sbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.splash{transition:none}.splash .sb i{animation:none}}
 
@@ -1065,7 +1065,7 @@ var b=document.createElement('div');b.className='sb';b.appendChild(document.crea
 s.appendChild(ic);s.appendChild(t);s.appendChild(a);s.appendChild(b);
 document.body.appendChild(s);
 var done=false;function close(){if(done)return;done=true;s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},550)}
-s.addEventListener('click',close);setTimeout(close,2200);
+s.addEventListener('click',close);setTimeout(close,4000);
 })();
 </script>
 </body>
