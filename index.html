@@ -165,6 +165,15 @@ main{position:relative;z-index:2}
 @media(max-width:600px){.inc .wh,.inc .yr{display:none}.inc .mk{display:block}.inc td,.inc th{padding:9px 7px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}.item,.chip,.bars i{transition:none}}
 
+/* motivasiya */
+.motiv{display:flex;gap:12px;align-items:flex-start;background:#fff8e6;border:1px solid #f3dca0;border-left:5px solid #f0a92b;border-radius:14px;padding:12px 14px;margin:12px 0 4px}
+.motiv .mi{font-size:22px;line-height:1.2}
+.motiv .mt{flex:1;min-width:0}
+.motiv .mq{font-size:clamp(15px,4vw,17px);font-weight:600;color:#3a2a05;line-height:1.4}
+.motiv .ma{font-size:13px;color:#7a5a12;margin-top:4px}
+.motiv button{border:0;background:transparent;font-size:20px;cursor:pointer;color:#a8780f;padding:2px 4px;border-radius:8px}
+.motiv button:hover{background:#f6e7bd}
+
 /* hədəf taxtası */
 .gcard{background:linear-gradient(135deg,var(--sea),#127a8c);color:#fff;border-radius:18px;padding:16px 18px;margin-top:14px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;box-shadow:0 4px 14px rgb(11 92 107/.25)}
 .gcard .pct{font-size:clamp(40px,11vw,58px);font-weight:700;line-height:1}
@@ -220,6 +229,7 @@ main{position:relative;z-index:2}
 <input type="file" id="impFile" accept=".json,application/json" hidden>
 </div></header>
 <main>
+<div class="motiv" id="motiv" aria-live="polite"><span class="mi" aria-hidden="true">💡</span><div class="mt"><div class="mq" id="motivQ"></div><div class="ma" id="motivA"></div></div><button type="button" id="motivNext" title="Başqa cümlə" aria-label="Başqa motivasiya cümləsi">↻</button></div>
 <div class="tabs" role="group" aria-label="Bölmələr">
 <button class="tab" type="button" data-v="today" aria-pressed="true">Bu gün<small id="nToday" hidden></small></button>
 <button class="tab" type="button" data-v="cust" aria-pressed="false">Müştərilər</button>
@@ -1035,6 +1045,19 @@ else if(ACAR)startDb();
 else $('lock').hidden=false;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+</script>
+<script>
+(function(){
+var M=[["Damla daşı gücü ilə yox, tez-tez düşməsi ilə deşər.","Ovidius"],["Damı təmir etməyin vaxtı günəşli gündür.","Con F. Kennedi"],["Min millik yol bir addımla başlayır.","Lao-szı"],["Biz təkrar-təkrar etdiyimiz şeyik. Mükəmməllik bir hərəkət yox, vərdişdir.","Uill Durant"],["Keyfiyyət heç vaxt təsadüf deyil, həmişə ağıllı zəhmətin nəticəsidir.","Con Reskin"],["Ən narazı müştəriniz ən böyük öyrənmə mənbəyinizdir.","Bill Geyts"],["Nüfuz 20 ilə qazanılır, 5 dəqiqəyə itirilir. Bunu düşünsən, işi başqa cür görərsən.","Uorren Baffet"],["Kimsə bu gün kölgədə oturursa, deməli, çox əvvəl kimsə ağac əkib.","Uorren Baffet"],["Böyük iş görməyin yeganə yolu gördüyün işi sevməkdir.","Stiv Cobs"],["Həyatda heç nədən qorxmaq lazım deyil, yalnız onu anlamaq lazımdır.","Mariya Küri"],["Olduğun yerdən başla. Əlində olanı işlət. Bacardığını et.","Artur Eş"],["Başlamaq üçün böyük olmaq lazım deyil, amma böyük olmaq üçün başlamaq lazımdır.","Ziq Ziqlar"],["Uğur hər gün təkrarlanan kiçik səylərin cəmidir.","Robert Kolyer"],["Su ol, dostum.","Brüs Li"],["Gələcəyi qabaqcadan görməyin ən yaxşı yolu onu özün yaratmaqdır.","Alan Key"],["Damla-damla göl olar.","Azərbaycan atalar sözü"],["Zəhmət çəkməyən bal yeməz.","Azərbaycan atalar sözü"],["İşləyən dəmir pas tutmaz.","Azərbaycan atalar sözü"],["Əkməyən biçməz.","Azərbaycan atalar sözü"],["Səbr et, halva bişsin.","Azərbaycan atalar sözü"],["Tələsən təndirə düşər.","Azərbaycan atalar sözü"]];
+var K='fu-motiv';
+function mix(){var a=M.map(function(_,i){return i});for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function next(){var d=null;try{d=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!d||!Array.isArray(d.o)||d.o.length!==M.length)d={o:mix(),i:-1};
+d.i++;if(d.i>=d.o.length){var last=d.o[d.o.length-1];d.o=mix();if(d.o[0]===last&&d.o.length>1){d.o.push(d.o.shift())}d.i=0}
+try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}
+var q=M[d.o[d.i]];var a=document.getElementById('motivQ'),b=document.getElementById('motivA');if(a){a.textContent='\u201C'+q[0]+'\u201D';b.textContent='— '+q[1]}}
+next();var btn=document.getElementById('motivNext');if(btn)btn.addEventListener('click',next);
+})();
 </script>
 </body>
 </html>
